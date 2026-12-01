@@ -185,12 +185,39 @@
   .pdf-page-thumb canvas { max-width: 100%; height: auto; border-radius: 4px; }
   .pdf-page-thumb div { font-size: 12px; font-weight: 600; color: #475569; margin-top: 6px; }
 
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
   @media print {
-    body { background: #fff; padding: 0; }
-    .controls, .card-label, #hiddenCanvas, .err-box, .ocr-debug, .pdf-preview-panel { display: none !important; }
-    [contenteditable="true"]:empty::before { content: none !important; }
-    .workspace { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 6mm; margin: 5mm; }
-    .id-card { box-shadow: none; border: 0.5pt solid #94a3b8; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    html, body {
+      background: #fff;
+      margin: 0;
+      padding: 0;
+    }
+    .controls, .card-label, #hiddenCanvas, .err-box, .ocr-debug, .pdf-preview-panel {
+      display: none !important;
+    }
+    [contenteditable="true"]:empty::before {
+      content: none !important;
+    }
+    .workspace {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      gap: 6mm;
+      margin: 0;
+      padding: 10mm;
+    }
+    .id-card {
+      box-shadow: none;
+      border: 0.5pt solid #94a3b8;
+      page-break-inside: avoid;
+      break-inside: avoid;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
   }
 </style>
 </head>
