@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gupta CSC • Farmer ID Card Generator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<style>
+  :root {
+    --primary: #1b5e20;
+    --primary-light: #2e7d32;
+    --bg: #f1f5f9;
+    --card-w: 85.6mm;
+    --card-h: 54mm;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
+  body { background: var(--bg); color: #1e293b; padding: 20px; }
+
+  .controls {
+    max-width: 980px;
+    margin: 0 auto 22px auto;
+    background: #fff;
+    padding: 18px 20px;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+  }
+  .brand-row {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 8px; margin-bottom: 12px;
+  }
+  .controls h1 { font-size: 20px; color: var(--primary); }
+  .brand-tag {
+    font-size: 12px; font-weight: 700; color: #166534;
+    background: #dcfce7; padding: 4px 10px; border-radius: 999px;
+  }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .file-btn {
+    background: var(--primary); color: #fff; padding: 9px 16px;
+    border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13.5px; display: inline-block;
+  }
+  .file-btn:hover { background: var(--primary-light); }
+  input[type="file"] { display: none; }
+  .btn {
+    padding: 9px 16px; border: none; border-radius: 8px; font-weight: 600;
+    font-size: 13.5px; cursor: pointer; background: #0284c7; color: #fff;
+  }
+  .btn:hover { opacity: 0.92; }
+  .btn-secondary { background: #64748b; }
+  .btn-warn { background: #d97706; }
+  .btn-clear { background: #dc2626; }
+
+  .sub-bar {
+    margin-top: 12px; padding-top: 10px; border-top: 1px solid #e2e8f0;
+    display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; align-items: center; justify-content: space-between;
+  }
+  .status-pill {
+    background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0;
+    padding: 4px 10px; border-radius: 999px; font-weight: 600;
+  }
+  .err-box {
+    margin-top: 10px; padding: 8px 12px; border-radius: 8px;
+    background: #fef2f2; color: #991b1b; border: 1px solid #fecaca;
+    font-size: 12px; display: none; white-space: pre-wrap;
+  }
+  .ocr-debug {
+    margin-top: 10px; padding: 8px 12px; border-radius: 8px;
+    background: #f8fafc; color: #334155; border: 1px solid #cbd5e1;
+    font-size: 11px; display: none; max-height: 130px; overflow: auto; white-space: pre-wrap;
+  }
+
+  .workspace { display: flex; flex-wrap: wrap; justify-content: center; gap: 22px; margin-top: 10px; }
+  .card-wrapper { text-align: center; }
+  .card-label { font-size: 11.5px; font-weight: 700; color: #475569; margin-bottom: 6px; text-transform: uppercase; }
+
+  .id-card {
+    width: var(--card-w); height: var(--card-h); background: #fff;
+    border-radius: 3.5mm; border: 1px solid #cbd5e1; box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+    overflow: hidden; display: flex; flex-direction: column; text-align: left; color: #0f172a;
+  }
+  .card-header {
+    background: linear-gradient(90deg, #1b5e20 0%, #2e7d32 62%, #ef6c00 100%);
+    color: #fff; padding: 1.6mm 2.8mm; display: flex; justify-content: space-between; align-items: center;
+  }
+  .card-header .title { font-size: 8.2pt; font-weight: 800; }
+  .card-header .subtitle { font-size: 5.2pt; opacity: 0.95; display: block; }
+  .card-header .badge {
+    background: #fff; color: #1b5e20; font-size: 5.3pt; font-weight: 800;
+    padding: 0.5mm 1.5mm; border-radius: 2px; white-space: nowrap; min-width: 8mm; min-height: 3.2mm;
+  }
+
+  .front-body {
+    flex: 1; padding: 1.8mm 2.4mm; display: flex; gap: 2.2mm;
+    background: radial-gradient(circle at 82% 20%, #f0fdf4 0%, #ffffff 72%);
+  }
+  .left-col { width: 19mm; display: flex; flex-direction: column; align-items: center; gap: 1mm; }
+  .photo-box {
+    width: 17.5mm; height: 21.5mm; border: 1px solid #94a3b8; border-radius: 2px;
+    overflow: hidden; background: #f1f5f9; display: flex; align-items: center; justify-content: center;
+  }
+  .photo-box img { width: 100%; height: 100%; object-fit: cover; }
+  .farmer-type-tag {
+    font-size: 5.2pt; font-weight: 700; background: #dcfce7; color: #166534;
+    padding: 0.4mm 1.2mm; border-radius: 2px; text-align: center; width: 100%; min-height: 3.4mm;
+  }
+
+  .mid-col { flex: 1; display: flex; flex-direction: column; justify-content: space-between; font-size: 6.1pt; line-height: 1.22; }
+  .fid-banner { background: #fef3c7; border-left: 2.5px solid #d97706; padding: 0.7mm 1.5mm; margin-bottom: 0.8mm; }
+  .fid-banner span { font-size: 4.8pt; color: #92400e; display: block; font-weight: 700; }
+  .fid-banner strong { font-size: 8.3pt; color: #0f172a; display: inline-block; min-width: 24mm; min-height: 3.6mm; }
+
+  .field-row { margin-bottom: 0.5mm; }
+  .field-label { color: #475569; font-weight: 600; font-size: 5.1pt; }
+  .field-val { font-weight: 700; color: #0f172a; font-size: 6.2pt; min-height: 3mm; min-width: 10mm; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1mm; }
+
+  .right-col { width: 15.5mm; display: flex; flex-direction: column; align-items: center; justify-content: space-between; }
+  #qrcode {
+    width: 14.5mm; height: 14.5mm; padding: 0.5mm; background: #fff; border: 1px solid #cbd5e1;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #qrcode img, #qrcode canvas { width: 100% !important; height: 100% !important; }
+  .enroll-text { font-size: 4.3pt; color: #475569; text-align: center; word-break: break-all; line-height: 1.1; min-width: 12mm; }
+
+  .card-footer {
+    background: #1b5e20; color: #fff; font-size: 4.9pt; padding: 0.7mm 2.5mm;
+    display: flex; justify-content: space-between;
+  }
+
+  .back-body {
+    flex: 1; padding: 1.5mm 2.3mm; display: flex; flex-direction: column;
+    justify-content: space-between; font-size: 5.4pt; overflow: hidden;
+  }
+  .addr-box {
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 2px;
+    padding: 0.8mm 1.3mm; line-height: 1.25; font-size: 5.2pt; min-height: 8.2mm;
+  }
+  .addr-box strong { color: #1b5e20; }
+  .land-section-title {
+    font-size: 5.5pt; font-weight: 800; color: #1b5e20; margin: 0.6mm 0 0.4mm 0;
+    display: flex; justify-content: space-between;
+  }
+  table.land-table { width: 100%; border-collapse: collapse; font-size: 4.9pt; }
+  table.land-table th { background: #1b5e20; color: #fff; padding: 0.45mm 0.8mm; text-align: left; }
+  table.land-table td { border-bottom: 0.5pt solid #e2e8f0; padding: 0.4mm 0.8mm; font-weight: 600; white-space: nowrap; min-width: 6mm; }
+  .land-grid-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2mm; width: 100%; }
+  .land-grid-2col table.land-table { font-size: 4.1pt; }
+  .summary-strip {
+    background: #dcfce7; color: #14532d; padding: 0.65mm 1.3mm; border-radius: 2px;
+    font-weight: 700; font-size: 5.4pt; display: flex; justify-content: space-between;
+  }
+  #extraBackWrapper { display: none; }
+
+  [contenteditable="true"]:empty::before {
+    content: attr(data-placeholder);
+    color: #94a3b8;
+    font-weight: 400;
+    font-style: italic;
+  }
+  [contenteditable="true"]:hover { outline: 1px dashed #0284c7; background: rgba(2, 132, 199, 0.05); }
+
+  .pdf-preview-panel {
+    max-width: 980px;
+    margin: 22px auto 0 auto;
+    background: #fff;
+    padding: 16px 20px;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+    display: none;
+  }
+  .pdf-preview-panel h3 { font-size: 15px; color: #1e293b; margin-bottom: 10px; }
+  .pdf-pages-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 12px;
+  }
+  .pdf-page-thumb {
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 8px;
+    background: #f8fafc;
+    text-align: center;
+  }
+  .pdf-page-thumb canvas { max-width: 100%; height: auto; border-radius: 4px; }
+  .pdf-page-thumb div { font-size: 12px; font-weight: 600; color: #475569; margin-top: 6px; }
+
+  @media print {
+    body { background: #fff; padding: 0; }
+    .controls, .card-label, #hiddenCanvas, .err-box, .ocr-debug, .pdf-preview-panel { display: none !important; }
+    [contenteditable="true"]:empty::before { content: none !important; }
+    .workspace { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 6mm; margin: 5mm; }
+    .id-card { box-shadow: none; border: 0.5pt solid #94a3b8; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+
+<div class="controls">
+  <div class="brand-row">
+    <h1>🌾 Gupta CSC • Farmer ID Card Generator</h1>
+    <span class="brand-tag">Gupta CSC Portal</span>
+  </div>
+  <div class="toolbar">
+    <label class="file-btn">
+      📄 Select Farmer PDF
+      <input type="file" id="pdfInput" accept="application/pdf">
+    </label>
+    <label class="file-btn btn-secondary">
+      🖼️ Upload / Change Photo
+      <input type="file" id="photoInput" accept="image/*">
+    </label>
+    <button class="btn btn-warn" onclick="addBlankPlot()">+ Add Blank Khet Row</button>
+    <button class="btn btn-clear" onclick="clearCardData()">🗑️ Clear / Reset</button>
+    <button class="btn" onclick="window.print()">🖨️ Print Card(s)</button>
+  </div>
+
+  <div class="sub-bar">
+    <span class="status-pill" id="statusPill">Ready • Upload a Farmer PDF</span>
+    <span style="color:#64748b;">QR scan par Farmer ID + Enrollment No. aayega; kisi bhi field par click karke edit kar sakte hain</span>
+  </div>
+  <div class="err-box" id="errBox"></div>
+  <div class="ocr-debug" id="ocrDebug"></div>
+</div>
+
+<div class="workspace">
+  <div class="card-wrapper">
+    <div class="card-label">Front Side (Farmer Details)</div>
+    <div class="id-card" id="frontCard">
+      <div class="card-header">
+        <div>
+          <span class="title">FARMER IDENTITY CARD</span>
+          <span class="subtitle">Gupta CSC • AgriStack • Uttar Pradesh Farmer Registry</span>
+        </div>
+        <span class="badge">GUPTA CSC</span>
+      </div>
+      <div class="front-body">
+        <div class="left-col">
+          <div class="photo-box">
+            <img id="farmerPhoto" src="" alt="" style="display:none;">
+            <span id="photoPlaceholder" style="font-size:5.5pt;color:#64748b;">PHOTO</span>
+          </div>
+          <div class="farmer-type-tag" id="fType" contenteditable="true" data-placeholder="Farmer Type"></div>
+        </div>
+        <div class="mid-col">
+          <div class="fid-banner">
+            <span>FARMER ID (किसान पहचान संख्या)</span>
+            <strong id="fId" contenteditable="true" data-placeholder="Enter Farmer ID"></strong>
+          </div>
+          <div class="field-row">
+            <div class="field-label">Name / नाम</div>
+            <div class="field-val" id="fNameEn" contenteditable="true" data-placeholder="Full Name (English)"></div>
+            <div class="field-val" id="fNameHi" contenteditable="true" data-placeholder="नाम (हिंदी)" style="color:#1b5e20;"></div>
+          </div>
+          <div class="grid-2">
+            <div class="field-row">
+              <div class="field-label">DOB / जन्म तिथि</div>
+              <div class="field-val" id="fDob" contenteditable="true" data-placeholder="DD/MM/YYYY"></div>
+            </div>
+            <div class="field-row">
+              <div class="field-label">Gender / Category</div>
+              <div class="field-val" id="fGenCat" contenteditable="true" data-placeholder="Male / Gen"></div>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field-label">Mobile Number</div>
+            <div class="field-val" id="fMobile" contenteditable="true" data-placeholder="10-digit Mobile"></div>
+          </div>
+        </div>
+        <div class="right-col">
+          <div id="qrcode"></div>
+          <div class="enroll-text">
+            <strong>Enroll No:</strong><br>
+            <span id="fEnroll" contenteditable="true" data-placeholder="Enrollment No"></span>
+          </div>
+        </div>
+      </div>
+      <div class="card-footer">
+        <span>Gupta CSC • AgriStack DPI</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card-wrapper">
+    <div class="card-label" id="back1Label">Back Side (Khet & Address Details)</div>
+    <div class="id-card" id="backCard">
+      <div class="card-header">
+        <div>
+          <span class="title">LAND OWNERSHIP & ADDRESS</span>
+          <span class="subtitle">भूमि स्वामित्व एवं पता विवरण</span>
+        </div>
+        <span class="badge" id="bDistrictBadge" contenteditable="true" data-placeholder="DISTRICT"></span>
+      </div>
+      <div class="back-body">
+        <div class="addr-box">
+          <strong>Address / पता: </strong><span id="bAddress" contenteditable="true" data-placeholder="Full Address"></span><br>
+          <strong>Village / ग्राम: </strong><span id="bVillage" contenteditable="true" data-placeholder="Village"></span> |
+          <strong>State: </strong><span id="bState" contenteditable="true" data-placeholder="UP"></span>
+        </div>
+        <div>
+          <div class="land-section-title">
+            <span>KHET / GATA DETAILS</span>
+            <span id="bVillageHeader"></span>
+          </div>
+          <div id="landContainer"></div>
+        </div>
+        <div class="summary-strip">
+          <span>Total Plots: <strong id="bTotalPlots">0</strong></span>
+          <span>Total Area: <strong id="bTotalArea" contenteditable="true" data-placeholder="0.00 Hectare"></strong></span>
+        </div>
+      </div>
+      <div class="card-footer">
+        <span>Gupta CSC • UP Revenue & AgriStack</span>
+        <span>ID: <span id="bFooterId"></span></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card-wrapper" id="extraBackWrapper">
+    <div class="card-label">Back Side — Part 2</div>
+    <div class="id-card" id="extraBackCard">
+      <div class="card-header">
+        <div><span class="title">ADDITIONAL LAND DETAILS (PART-2)</span></div>
+        <span class="badge" id="bDistrictBadge2"></span>
+      </div>
+      <div class="back-body" style="justify-content:flex-start;">
+        <div id="extraLandContainer"></div>
+      </div>
+      <div class="card-footer">
+        <span>Gupta CSC • Continued Annexure</span>
+        <span>ID: <span id="bFooterId2"></span></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="pdf-preview-panel" id="pdfPreviewPanel">
+  <h3>Uploaded PDF Pages</h3>
+  <div class="pdf-pages-grid" id="pdfPagesGrid"></div>
+</div>
+
+<canvas id="hiddenCanvas" style="display:none;"></canvas>
+
+<script>
+  const errBox = document.getElementById('errBox');
+  const ocrDebug = document.getElementById('ocrDebug');
+
+  function showError(msg) {
+    errBox.style.display = 'block';
+    errBox.textContent = msg;
+  }
+  function clearError() {
+    errBox.style.display = 'none';
+    errBox.textContent = '';
+  }
+
+  if (window.pdfjsLib) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  } else {
+    showError('PDF.js library load nahi hui.');
+  }
+
+  let currentPlots = [];
+
+  function setPhoto(dataUrl) {
+    const img = document.getElementById('farmerPhoto');
+    const ph = document.getElementById('photoPlaceholder');
+    if (dataUrl) {
+      img.src = dataUrl;
+      img.style.display = 'block';
+      ph.style.display = 'none';
+    } else {
+      img.src = '';
+      img.style.display = 'none';
+      ph.style.display = 'inline';
+    }
+  }
+
+  function refreshQR() {
+    const qrContainer = document.getElementById('qrcode');
+    qrContainer.innerHTML = '';
+    const fid = document.getElementById('fId').innerText.trim();
+    const enroll = document.getElementById('fEnroll').innerText.trim();
+    if (!fid && !enroll) return;
+    if (!window.QRCode) return;
+
+    const payload = [
+      fid ? `Farmer ID: ${fid}` : '',
+      enroll ? `Enroll No: ${enroll}` : ''
+    ].filter(Boolean).join(' | ');
+
+    new QRCode(qrContainer, {
+      text: payload,
+      width: 120,
+      height: 120,
+      colorDark: '#0f172a',
+      colorLight: '#ffffff',
+      correctLevel: QRCode.CorrectLevel.M
+    });
+  }
+
+  function formatHectareText(numOrRaw) {
+    if (typeof numOrRaw === 'number') {
+      if (!Number.isFinite(numOrRaw) || numOrRaw <= 0) return '';
+      return `${Number(numOrRaw.toFixed(6))} Hectare`;
+    }
+    const numMatch = String(numOrRaw || '').match(/[\d.]+/);
+    if (!numMatch) return '';
+    return `${numMatch[0]} Hectare`;
+  }
+
+  function recalculateTotalAreaFromTable() {
+    const areaCells = document.querySelectorAll('#landContainer table.land-table tbody tr td:last-child, #extraLandContainer table.land-table tbody tr td:last-child');
+    let sum = 0;
+    let hasAny = false;
+    areaCells.forEach(cell => {
+      const m = (cell.innerText || '').trim().match(/[\d.]+/);
+      if (m) {
+        const val = parseFloat(m[0]);
+        if (Number.isFinite(val)) {
+          sum += val;
+          hasAny = true;
+        }
+      }
+    });
+    if (hasAny) {
+      document.getElementById('bTotalArea').innerText = formatHectareText(sum);
+    }
+  }
+
+  function clearCardData() {
+    clearError();
+    ocrDebug.style.display = 'none';
+    ocrDebug.textContent = '';
+    const ids = [
+      'fType', 'fId', 'fNameEn', 'fNameHi', 'fDob', 'fGenCat',
+      'fMobile', 'fEnroll', 'bDistrictBadge', 'bDistrictBadge2',
+      'bAddress', 'bVillage', 'bState', 'bVillageHeader',
+      'bVillageHeader2', 'bTotalArea', 'bFooterId', 'bFooterId2'
+    ];
+    ids.forEach(id => { const el = document.getElementById(id); if (el) el.innerText = ''; });
+    currentPlots = [];
+    setPhoto('');
+    refreshQR();
+    document.getElementById('pdfPagesGrid').innerHTML = '';
+    document.getElementById('pdfPreviewPanel').style.display = 'none';
+    renderLandLayout();
+    document.getElementById('statusPill').innerText = 'Cleared • Ready';
+  }
+
+  function buildTableHTML(plotsArray, startIndex) {
+    let html = `<table class="land-table"><thead><tr><th>S. No.</th><th>Gata</th><th>Owner</th><th>Share</th><th>Area</th></tr></thead><tbody>`;
+    plotsArray.forEach((p, i) => {
+      html += `<tr>
+        <td>${startIndex + i + 1}</td>
+        <td contenteditable="true" data-placeholder="Gata">${p.gata || ''}</td>
+        <td contenteditable="true" data-placeholder="Owner">${p.owner || ''}</td>
+        <td contenteditable="true" data-placeholder="Share">${p.share || ''}</td>
+        <td contenteditable="true" data-placeholder="Area">${p.area || ''}</td>
+      </tr>`;
+    });
+    return html + `</tbody></table>`;
+  }
+
+  function renderLandLayout() {
+    const landContainer = document.getElementById('landContainer');
+    const extraWrapper = document.getElementById('extraBackWrapper');
+    const extraContainer = document.getElementById('extraLandContainer');
+    document.getElementById('bTotalPlots').innerText = currentPlots.length;
+
+    if (currentPlots.length <= 5) {
+      landContainer.innerHTML = buildTableHTML(currentPlots, 0);
+      extraWrapper.style.display = 'none';
+    } else if (currentPlots.length <= 12) {
+      const mid = Math.ceil(currentPlots.length / 2);
+      landContainer.innerHTML = `<div class="land-grid-2col"><div>${buildTableHTML(currentPlots.slice(0, mid), 0)}</div><div>${buildTableHTML(currentPlots.slice(mid), mid)}</div></div>`;
+      extraWrapper.style.display = 'none';
+    } else {
+      const first12 = currentPlots.slice(0, 12);
+      landContainer.innerHTML = `<div class="land-grid-2col"><div>${buildTableHTML(first12.slice(0, 6), 0)}</div><div>${buildTableHTML(first12.slice(6), 6)}</div></div>`;
+      extraWrapper.style.display = 'block';
+      extraContainer.innerHTML = buildTableHTML(currentPlots.slice(12), 12);
+    }
+  }
+
+  function addBlankPlot() {
+    const defaultOwner = document.getElementById('fNameEn').innerText.trim();
+    currentPlots.push({ gata: '', owner: defaultOwner, share: '', area: '' });
+    renderLandLayout();
+    recalculateTotalAreaFromTable();
+  }
+
+  document.getElementById('landContainer').addEventListener('input', recalculateTotalAreaFromTable);
+  document.getElementById('extraLandContainer').addEventListener('input', recalculateTotalAreaFromTable);
+
+  document.getElementById('fId').addEventListener('input', function() {
+    const val = this.innerText.trim();
+    document.getElementById('bFooterId').innerText = val;
+    document.getElementById('bFooterId2').innerText = val;
+    refreshQR();
+  });
+
+  document.getElementById('fEnroll').addEventListener('input', refreshQR);
+
+  document.getElementById('bTotalArea').addEventListener('blur', function() {
+    const formatted = formatHectareText(this.innerText);
+    if (formatted) this.innerText = formatted;
+  });
+
+  document.getElementById('photoInput').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => setPhoto(ev.target.result);
+    reader.readAsDataURL(file);
+  });
+
+  async function renderPageToCanvas(page, scale = 2.0) {
+    const viewport = page.getViewport({ scale });
+    const canvas = document.createElement('canvas');
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+    await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+    return canvas;
+  }
+
+  async function renderPageThumbnails(pdf) {
+    const grid = document.getElementById('pdfPagesGrid');
+    grid.innerHTML = '';
+    const maxPages = Math.min(pdf.numPages, 4);
+    for (let i = 1; i <= maxPages; i++) {
+      const page = await pdf.getPage(i);
+      const canvas = await renderPageToCanvas(page, 0.75);
+      const wrap = document.createElement('div');
+      wrap.className = 'pdf-page-thumb';
+      const cap = document.createElement('div');
+      cap.textContent = `Page ${i}`;
+      wrap.appendChild(canvas);
+      wrap.appendChild(cap);
+      grid.appendChild(wrap);
+    }
+    document.getElementById('pdfPreviewPanel').style.display = 'block';
+  }
+
+  function cleanHindiToken(raw) {
+    const t = (raw || '').replace(/[^\u0900-\u097F\s]/g, '').replace(/\s+/g, ' ').trim();
+    if (!t || t.length < 3) return '';
+    if (/^(किसान|पहचान|संख्या|नाम|जन्म|तिथि|पता|भूमि|विवरण|जज|डा|जे|वुधिराम|विशुनपुरा|पैकोली|महाराज)$/i.test(t)) {
+      return '';
+    }
+    return t;
+  }
+
+  function normalizeOcrText(rawText) {
+    return (rawText || '')
+      .replace(/\bRanigha\s*\n?\s*t\b/gi, 'Ranighat')
+      .replace(/([A-Za-z]{3,})\s*\n\s*([a-z]{1,2})\b/g, '$1$2')
+      .replace(/[ \t]+/g, ' ')
+      .trim();
+  }
+
+  function cleanVillageName(rawLoc, districtName) {
+    let s = (rawLoc || '')
+      .replace(/\|/g, ' ')
+      .replace(/\b\d+\b/g, ' ')
+      .replace(/\bRanigha\b/gi, 'Ranighat')
+      .replace(/\b(UTTAR|PRADESH|UP|Urf|Thathauli|State|UT|District|Sub)\b/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (districtName) {
+      const distRe = new RegExp(`\\b${districtName}\\b`, 'gi');
+      s = s.replace(distRe, ' ').replace(/\s+/g, ' ').trim();
+    }
+    const words = s.split(' ').filter(Boolean);
+    if (words.length >= 2 && words[0].toLowerCase() === words[1].toLowerCase()) {
+      s = words[1];
+    } else if (words.length >= 2) {
+      s = words[words.length - 1];
+    }
+    return s.slice(0, 24).trim();
+  }
+
+  function extractGataNumber(fullLine, locPart) {
+    const beforeShareOrArea = fullLine.split(/\b(?:Single|Joint|Whole|Part)\b|\b\d+\.\d{2,8}\b/i)[0] || locPart;
+    const beforeHiOrSs = beforeShareOrArea.match(/\b(\d{1,3})\s+(?:[\u0900-\u097F]{1,3}\b|\d{6,})/);
+    if (beforeHiOrSs && beforeHiOrSs[1] !== '1904') return beforeHiOrSs[1];
+    const nums = (beforeShareOrArea.match(/\b\d{1,3}\b/g) || []).filter(n => n !== '1904');
+    return nums[0] || '';
+  }
+
+  function applyDetectedData(rawText) {
+    const clean = normalizeOcrText(rawText);
+    const flat = clean.replace(/\s+/g, ' ');
+
+    const fidMatch = flat.match(/(?:Farmer\s*ID|ID)\s*[:\-]?\s*(\d{10,20})/i) || flat.match(/\b(\d{11,16})\b/);
+    const enrollMatch =
+      flat.match(/\b(\d{1,3}_\d{2,4}_\d{2,4}_\d{4,8}_\d{4,8})\b/) ||
+      flat.match(/enrollment\s*number[^0-9]*([0-9_]{10,45})/i);
+    const dobMatch = flat.match(/(?:Date\s*of\s*Birth|DOB)\s*[:\-]?\s*(\d{2}\/\d{2}\/\d{4})/i) || flat.match(/\b(\d{2}\/\d{2}\/\d{4})\b/);
+    const mobMatch = flat.match(/(?:Mobile\s*Number|Mobile)\s*[:\-]?\s*([6-9]\d{9})/i) || flat.match(/\b([6-9]\d{9})\b/);
+    const genderMatch = flat.match(/\b(Male|Female|Other)\b/i);
+    const casteMatch = flat.match(/\b(GEN|GENERAL|OBC|SC|ST|EWS)\b/i);
+    const typeMatch = flat.match(/Farmer\s*type\s*[:\-]?\s*(Owner|Tenant|Sharecropper|[A-Za-z]+)/i);
+    const nameMatch = flat.match(/(?:in\s*English|Name\s*as\s*per\s*Aadhaar\s*in\s*English)\s+([A-Z][A-Za-z\s.]{1,45}?)(?=\s+Farmer|\s+Gender|\s+Mobile|\s+Date|\s+Name|$)/i);
+
+    const fid = fidMatch ? fidMatch[1].trim() : '';
+    const enroll = enrollMatch ? enrollMatch[1].trim() : '';
+    const dob = dobMatch ? dobMatch[1].trim() : '';
+    const mobile = mobMatch ? mobMatch[1].trim() : '';
+    const genCat = [genderMatch ? genderMatch[1] : '', casteMatch ? casteMatch[1] : ''].filter(Boolean).join(' / ');
+    const fType = typeMatch ? typeMatch[1].trim() : '';
+    const nameEn = nameMatch ? nameMatch[1].trim() : '';
+
+    const localLangMatch = clean.match(/Local\s*Language\s+([\u0900-\u097F][\u0900-\u097F\s]{1,35})/i);
+    const hiFromLabel = localLangMatch ? cleanHindiToken(localLangMatch[1]) : '';
+    const hiCandidates = (clean.match(/[\u0900-\u097F][\u0900-\u097F\s]{1,35}/g) || [])
+      .map(cleanHindiToken)
+      .filter(Boolean);
+    const nameHi = hiFromLabel || hiCandidates[0] || '';
+
+    const addrMatch = clean.match(/Address\s*In\s*English\s+([A-Z0-9][A-Za-z0-9\s,.-]{4,80}?)(?=\s+Address\s*In\s*Local|\s+Farmer\s*type|$)/i);
+    const address = addrMatch ? addrMatch[1].trim() : '';
+
+    if (fid) {
+      document.getElementById('fId').innerText = fid;
+      document.getElementById('bFooterId').innerText = fid;
+      document.getElementById('bFooterId2').innerText = fid;
+    }
+    if (enroll) document.getElementById('fEnroll').innerText = enroll;
+    if (fid || enroll) refreshQR();
+
+    if (dob) document.getElementById('fDob').innerText = dob;
+    if (mobile) document.getElementById('fMobile').innerText = mobile;
+    if (genCat) document.getElementById('fGenCat').innerText = genCat;
+    if (fType) document.getElementById('fType').innerText = fType;
+    if (nameEn) document.getElementById('fNameEn').innerText = nameEn;
+    if (nameHi) document.getElementById('fNameHi').innerText = nameHi;
+    if (address) document.getElementById('bAddress').innerText = address;
+
+    const rows = [];
+    const lines = clean.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+
+    for (const line of lines) {
+      const areaMatches = line.match(/\b\d+\.\d{2,8}\b/g);
+      if (areaMatches && (/\bUTTAR\b|\bDEORIA\b|\bUP\b|\bSingle\b|\bJoint\b|\bWhole\b|\bPart\b/i.test(line))) {
+        const parts = line.split('|').map(p => p.trim());
+        const distPart = parts[0] || '';
+        const locPart = parts[1] || line;
+
+        const distMatch = distPart.match(/(?:UTTAR\s+)?([A-Z]{3,20})/i);
+        const district = distMatch ? distMatch[1].toUpperCase() : '';
+
+        const gata = extractGataNumber(line, locPart);
+        const shareMatch = line.match(/\b(Whole|Part|Single|Joint)\b/i);
+        const share = shareMatch ? shareMatch[1] : '';
+        const area = areaMatches[0];
+        const villageText = cleanVillageName(locPart, district);
+
+        rows.push({
+          district,
+          village: villageText,
+          gata,
+          owner: nameEn || '',
+          share,
+          area
+        });
+      }
+    }
+
+    const totalAreaExplicit = flat.match(/Total\s*Land\s*Area\s*Owned[^\d]*([\d.]+)/i);
+    if (totalAreaExplicit) {
+      document.getElementById('bTotalArea').innerText = `${totalAreaExplicit[1].trim()} Hectare`;
+    } else if (rows.length > 0) {
+      const sumArea = rows.reduce((acc, r) => acc + (parseFloat(r.area) || 0), 0);
+      if (sumArea > 0) {
+        document.getElementById('bTotalArea').innerText = `${sumArea.toFixed(4)} Hectare`;
+      }
+    }
+
+    if (rows.length > 0) {
+      if (rows[0].district) {
+        document.getElementById('bDistrictBadge').innerText = rows[0].district;
+        document.getElementById('bDistrictBadge2').innerText = rows[0].district;
+      }
+      if (rows[0].village) {
+        document.getElementById('bVillage').innerText = rows[0].village;
+        document.getElementById('bVillageHeader').innerText = rows[0].village;
+      }
+      document.getElementById('bState').innerText = 'UP';
+    }
+
+    currentPlots = rows;
+    renderLandLayout();
+  }
+
+  async function runOcrOnCanvas(canvas, label, lang = 'eng+hin') {
+    if (!window.Tesseract) return '';
+    try {
+      const res = await Tesseract.recognize(canvas, lang, {
+        logger: m => {
+          if (m.status === 'recognizing text') {
+            document.getElementById('statusPill').innerText =
+              `${label}: ${Math.round((m.progress || 0) * 100)}%`;
+          }
+        }
+      });
+      return res.data.text || '';
+    } catch (_) {
+      const res = await Tesseract.recognize(canvas, 'eng');
+      return res.data.text || '';
+    }
+  }
+
+  document.getElementById('pdfInput').addEventListener('change', async function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    clearCardData();
+
+    try {
+      document.getElementById('statusPill').innerText = 'Loading PDF pages...';
+      const arrayBuffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      await renderPageThumbnails(pdf);
+
+      let combinedText = '';
+      const pagesToScan = Math.min(pdf.numPages, 2);
+
+      for (let p = 1; p <= pagesToScan; p++) {
+        const page = await pdf.getPage(p);
+        const tc = await page.getTextContent();
+        let pageText = tc.items.map(it => it.str).join(' ').trim();
+
+        if (!pageText) {
+          const canvas = await renderPageToCanvas(page, p === 2 ? 2.6 : 2.0);
+          pageText = await runOcrOnCanvas(canvas, `OCR Page ${p}`, p === 2 ? 'eng' : 'eng+hin');
+        }
+        combinedText += `\n--- PAGE ${p} ---\n` + pageText;
+      }
+
+      if (combinedText.trim()) {
+        ocrDebug.style.display = 'block';
+        ocrDebug.textContent = 'OCR / PDF Extracted Text:\n' + combinedText.trim();
+      }
+
+      applyDetectedData(combinedText);
+      document.getElementById('statusPill').innerText =
+        `Done (${pdf.numPages} pages) • Plots: ${currentPlots.length} • Click any field to edit`;
+    } catch (err) {
+      showError('Error: ' + err.message);
+      document.getElementById('statusPill').innerText = 'Error during PDF/OCR processing';
+    } finally {
+      e.target.value = '';
+    }
+  });
+</script>
+</body>
+</html>
