@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Gupta CSC • Farmer ID Card Generator</title>
+<title>Citizen Digital Services Portal • U.P. GOVENMENT</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
@@ -11,45 +11,139 @@
   :root {
     --primary: #1b5e20;
     --primary-light: #2e7d32;
+    --accent: #0284c7;
     --bg: #f1f5f9;
     --card-w: 85.6mm;
     --card-h: 54mm;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
-  body { background: var(--bg); color: #1e293b; padding: 20px; }
+  body { background: var(--bg); color: #1e293b; padding: 18px; }
+
+  .portal-shell {
+    max-width: 1280px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 270px 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .portal-shell { grid-template-columns: 1fr; }
+  }
+
+  .sidebar {
+    background: #fff;
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.07);
+    position: sticky;
+    top: 18px;
+  }
+  .sidebar-header {
+    border-bottom: 1px solid #e2e8f0;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+  }
+  .sidebar-header h2 { font-size: 17px; color: var(--primary); font-weight: 800; }
+  .sidebar-header p { font-size: 11.5px; color: #64748b; margin-top: 2px; }
+
+  .service-list { display: flex; flex-direction: column; gap: 9px; }
+  .service-box {
+    width: 100%;
+    text-align: left;
+    background: #f8fafc;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 11px 12px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    text-decoration: none;
+    color: inherit;
+  }
+  .service-box:hover {
+    border-color: var(--primary-light);
+    background: #f0fdf4;
+    transform: translateY(-1px);
+  }
+  .service-box.active {
+    background: #dcfce7;
+    border-color: var(--primary);
+    box-shadow: 0 2px 8px rgba(27, 94, 32, 0.12);
+  }
+  .service-icon { font-size: 20px; line-height: 1.1; }
+  .service-meta strong { display: block; font-size: 13.5px; color: #0f172a; }
+  .service-meta span { display: block; font-size: 11px; color: #475569; margin-top: 2px; }
+  .service-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px;
+    margin-top: 4px;
+    background: #e0f2fe;
+    color: #0369a1;
+  }
+  .service-box.active .service-badge { background: #1b5e20; color: #fff; }
+
+  .future-note {
+    margin-top: 14px;
+    padding: 10px;
+    border-radius: 8px;
+    background: #f8fafc;
+    border: 1px dashed #cbd5e1;
+    font-size: 11px;
+    color: #64748b;
+    line-height: 1.35;
+  }
+
+  .main-content { min-width: 0; }
+  .service-panel { display: none; }
+  .service-panel.active { display: block; }
 
   .controls {
-    max-width: 980px;
-    margin: 0 auto 22px auto;
     background: #fff;
     padding: 18px 20px;
     border-radius: 12px;
     box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    margin-bottom: 20px;
   }
   .brand-row {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
     gap: 8px; margin-bottom: 12px;
   }
-  .controls h1 { font-size: 20px; color: var(--primary); }
+  .controls h1 { font-size: 19px; color: var(--primary); }
   .brand-tag {
-    font-size: 12px; font-weight: 700; color: #166534;
+    font-size: 11.5px; font-weight: 700; color: #166534;
     background: #dcfce7; padding: 4px 10px; border-radius: 999px;
   }
   .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
   .file-btn {
-    background: var(--primary); color: #fff; padding: 9px 16px;
-    border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13.5px; display: inline-block;
+    background: var(--primary); color: #fff; padding: 9px 15px;
+    border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13px; display: inline-block;
   }
   .file-btn:hover { background: var(--primary-light); }
   input[type="file"] { display: none; }
   .btn {
-    padding: 9px 16px; border: none; border-radius: 8px; font-weight: 600;
-    font-size: 13.5px; cursor: pointer; background: #0284c7; color: #fff;
+    padding: 9px 15px; border: none; border-radius: 8px; font-weight: 600;
+    font-size: 13px; cursor: pointer; background: var(--accent); color: #fff;
   }
   .btn:hover { opacity: 0.92; }
   .btn-secondary { background: #64748b; }
   .btn-warn { background: #d97706; }
   .btn-clear { background: #dc2626; }
+  .btn-save { background: #0f766e; }
+
+  .text-input {
+    padding: 8px 11px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 13px;
+    outline: none;
+  }
+  .text-input:focus { border-color: var(--primary); }
 
   .sub-bar {
     margin-top: 12px; padding-top: 10px; border-top: 1px solid #e2e8f0;
@@ -81,13 +175,14 @@
   }
   .card-header {
     background: linear-gradient(90deg, #1b5e20 0%, #2e7d32 62%, #ef6c00 100%);
-    color: #fff; padding: 1.6mm 2.8mm; display: flex; justify-content: space-between; align-items: center;
+    color: #fff; padding: 1.6mm 2.8mm; display: flex; justify-content: space-between; align-items: center; gap: 1.5mm;
   }
   .card-header .title { font-size: 8.2pt; font-weight: 800; }
   .card-header .subtitle { font-size: 5.2pt; opacity: 0.95; display: block; }
   .card-header .badge {
-    background: #fff; color: #1b5e20; font-size: 5.3pt; font-weight: 800;
-    padding: 0.5mm 1.5mm; border-radius: 2px; white-space: nowrap; min-width: 8mm; min-height: 3.2mm;
+    background: #fff; color: #1b5e20; font-size: 5pt; font-weight: 800;
+    padding: 0.5mm 1.6mm; border-radius: 2px; white-space: nowrap; min-width: 8mm; min-height: 3.2mm;
+    display: inline-flex; align-items: center; justify-content: center;
   }
 
   .front-body {
@@ -160,9 +255,37 @@
   }
   [contenteditable="true"]:hover { outline: 1px dashed #0284c7; background: rgba(2, 132, 199, 0.05); }
 
+  /* Aadhaar Card Print & Export Styles */
+  .aadhaar-card-box {
+    width: var(--card-w);
+    height: var(--card-h);
+    background: #fff;
+    border-radius: 2.5mm;
+    border: 1px solid #94a3b8;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .aadhaar-card-box canvas {
+    width: var(--card-w);
+    height: var(--card-h);
+    display: block;
+  }
+  .crop-controls {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid #e2e8f0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 10px;
+    font-size: 11.5px;
+  }
+  .crop-controls label { display: flex; flex-direction: column; gap: 3px; font-weight: 600; color: #334155; }
+
   .pdf-preview-panel {
-    max-width: 980px;
-    margin: 22px auto 0 auto;
+    margin-top: 20px;
     background: #fff;
     padding: 16px 20px;
     border-radius: 12px;
@@ -172,7 +295,7 @@
   .pdf-preview-panel h3 { font-size: 15px; color: #1e293b; margin-bottom: 10px; }
   .pdf-pages-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
     gap: 12px;
   }
   .pdf-page-thumb {
@@ -196,12 +319,17 @@
       margin: 0;
       padding: 0;
     }
-    .controls, .card-label, #hiddenCanvas, .err-box, .ocr-debug, .pdf-preview-panel {
+    .sidebar, .controls, .card-label, #hiddenCanvas, .err-box, .ocr-debug, .pdf-preview-panel {
       display: none !important;
     }
-    [contenteditable="true"]:empty::before {
-      content: none !important;
+    .portal-shell {
+      display: block;
+      margin: 0;
+      padding: 0;
     }
+    .service-panel { display: none !important; }
+    .service-panel.active { display: block !important; }
+    [contenteditable="true"]:empty::before { content: none !important; }
     .workspace {
       display: flex;
       flex-wrap: wrap;
@@ -210,7 +338,9 @@
       margin: 0;
       padding: 10mm;
     }
-    .id-card {
+    .id-card, .aadhaar-card-box {
+      width: 85.6mm !important;
+      height: 54mm !important;
       box-shadow: none;
       border: 0.5pt solid #94a3b8;
       page-break-inside: avoid;
@@ -218,157 +348,280 @@
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
     }
+    .aadhaar-card-box canvas {
+      width: 85.6mm !important;
+      height: 54mm !important;
+    }
   }
 </style>
 </head>
 <body>
 
-<div class="controls">
-  <div class="brand-row">
-    <h1>🌾 Gupta CSC • Farmer ID Card Generator</h1>
-    <span class="brand-tag">Gupta CSC Portal</span>
-  </div>
-  <div class="toolbar">
-    <label class="file-btn">
-      📄 Select Farmer PDF
-      <input type="file" id="pdfInput" accept="application/pdf">
-    </label>
-    <label class="file-btn btn-secondary">
-      🖼️ Upload / Change Photo
-      <input type="file" id="photoInput" accept="image/*">
-    </label>
-    <button class="btn btn-warn" onclick="addBlankPlot()">+ Add Blank Khet Row</button>
-    <button class="btn btn-clear" onclick="clearCardData()">🗑️ Clear / Reset</button>
-    <button class="btn" onclick="window.print()">🖨️ Print Card(s)</button>
-  </div>
+<div class="portal-shell">
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <h2>🏛️ U.P. GOVENMENT</h2>
+      <p>Citizen Digital Seva & Card Print Portal</p>
+    </div>
 
-  <div class="sub-bar">
-    <span class="status-pill" id="statusPill">Ready • Upload a Farmer PDF</span>
-    <span style="color:#64748b;">QR scan par Farmer ID + Enrollment No. aayega; kisi bhi field par click karke edit kar sakte hain</span>
-  </div>
-  <div class="err-box" id="errBox"></div>
-  <div class="ocr-debug" id="ocrDebug"></div>
-</div>
-
-<div class="workspace">
-  <div class="card-wrapper">
-    <div class="card-label">Front Side (Farmer Details)</div>
-    <div class="id-card" id="frontCard">
-      <div class="card-header">
-        <div>
-          <span class="title">FARMER IDENTITY CARD</span>
-          <span class="subtitle">Gupta CSC • AgriStack • Uttar Pradesh Farmer Registry</span>
+    <div class="service-list" id="serviceMenu">
+      <button type="button" class="service-box active" data-target="panel-farmer" onclick="switchService('panel-farmer', this)">
+        <span class="service-icon">🌾</span>
+        <div class="service-meta">
+          <strong>Farmer ID Card Generator</strong>
+          <span>AgriStack PDF OCR, QR & Khet Print</span>
+          <span class="service-badge">Active Tool</span>
         </div>
-        <span class="badge">GUPTA CSC</span>
+      </button>
+
+      <a class="service-box" href="https://jeevanpramaan.gov.in/v1.0/ppouser/login" target="_blank" rel="noopener noreferrer">
+        <span class="service-icon">📜</span>
+        <div class="service-meta">
+          <strong>Jeevan Pramaan Patra</strong>
+          <span>PPO User Login & Certificate Portal</span>
+          <span class="service-badge">Official Portal ↗</span>
+        </div>
+      </a>
+
+      <button type="button" class="service-box" data-target="panel-aadhaar" onclick="switchService('panel-aadhaar', this)">
+        <span class="service-icon">🪪</span>
+        <div class="service-meta">
+          <strong>Aadhaar Card Print</strong>
+          <span>PDF Unlock, Auto Crop & JPG/PNG Export</span>
+          <span class="service-badge">Instant Print</span>
+        </div>
+      </button>
+    </div>
+
+    <div class="future-note">
+      <strong>➕ Next Services Ready:</strong><br>
+      PAN Card, Ayushman Card, e-Shram & Photo Resize tools yahin sidebar mein add kiye ja sakte hain.
+    </div>
+  </aside>
+
+  <main class="main-content">
+
+    <!-- PANEL 1: FARMER ID CARD GENERATOR -->
+    <section id="panel-farmer" class="service-panel active">
+      <div class="controls">
+        <div class="brand-row">
+          <h1>🌾 Farmer ID Card Generator</h1>
+          <span class="brand-tag">U.P. GOVENMENT • AgriStack Tool</span>
+        </div>
+        <div class="toolbar">
+          <label class="file-btn">
+            📄 Select Farmer PDF
+            <input type="file" id="pdfInput" accept="application/pdf">
+          </label>
+          <label class="file-btn btn-secondary">
+            🖼️ Upload / Change Photo
+            <input type="file" id="photoInput" accept="image/*">
+          </label>
+          <button class="btn btn-warn" onclick="addBlankPlot()">+ Add Blank Khet Row</button>
+          <button class="btn btn-clear" onclick="clearCardData()">🗑️ Clear / Reset</button>
+          <button class="btn" onclick="window.print()">🖨️ Print Card(s)</button>
+        </div>
+
+        <div class="sub-bar">
+          <span class="status-pill" id="statusPill">Ready • Upload a Farmer PDF</span>
+          <span style="color:#64748b;">QR scan par Farmer ID + Enrollment No. aayega; kisi bhi field par click karke edit kar sakte hain</span>
+        </div>
+        <div class="err-box" id="errBox"></div>
+        <div class="ocr-debug" id="ocrDebug"></div>
       </div>
-      <div class="front-body">
-        <div class="left-col">
-          <div class="photo-box">
-            <img id="farmerPhoto" src="" alt="" style="display:none;">
-            <span id="photoPlaceholder" style="font-size:5.5pt;color:#64748b;">PHOTO</span>
-          </div>
-          <div class="farmer-type-tag" id="fType" contenteditable="true" data-placeholder="Farmer Type"></div>
-        </div>
-        <div class="mid-col">
-          <div class="fid-banner">
-            <span>FARMER ID (किसान पहचान संख्या)</span>
-            <strong id="fId" contenteditable="true" data-placeholder="Enter Farmer ID"></strong>
-          </div>
-          <div class="field-row">
-            <div class="field-label">Name / नाम</div>
-            <div class="field-val" id="fNameEn" contenteditable="true" data-placeholder="Full Name (English)"></div>
-            <div class="field-val" id="fNameHi" contenteditable="true" data-placeholder="नाम (हिंदी)" style="color:#1b5e20;"></div>
-          </div>
-          <div class="grid-2">
-            <div class="field-row">
-              <div class="field-label">DOB / जन्म तिथि</div>
-              <div class="field-val" id="fDob" contenteditable="true" data-placeholder="DD/MM/YYYY"></div>
+
+      <div class="workspace">
+        <div class="card-wrapper">
+          <div class="card-label">Front Side (Farmer Details)</div>
+          <div class="id-card" id="frontCard">
+            <div class="card-header">
+              <div>
+                <span class="title">FARMER IDENTITY CARD</span>
+                <span class="subtitle">U.P. GOVENMENT • AgriStack • Uttar Pradesh Farmer Registry</span>
+              </div>
+              <span class="badge">U.P. GOVENMENT</span>
             </div>
-            <div class="field-row">
-              <div class="field-label">Gender / Category</div>
-              <div class="field-val" id="fGenCat" contenteditable="true" data-placeholder="Male / Gen"></div>
+            <div class="front-body">
+              <div class="left-col">
+                <div class="photo-box">
+                  <img id="farmerPhoto" src="" alt="" style="display:none;">
+                  <span id="photoPlaceholder" style="font-size:5.5pt;color:#64748b;">PHOTO</span>
+                </div>
+                <div class="farmer-type-tag" id="fType" contenteditable="true" data-placeholder="Farmer Type"></div>
+              </div>
+              <div class="mid-col">
+                <div class="fid-banner">
+                  <span>FARMER ID (किसान पहचान संख्या)</span>
+                  <strong id="fId" contenteditable="true" data-placeholder="Enter Farmer ID"></strong>
+                </div>
+                <div class="field-row">
+                  <div class="field-label">Name / नाम</div>
+                  <div class="field-val" id="fNameEn" contenteditable="true" data-placeholder="Full Name (English)"></div>
+                  <div class="field-val" id="fNameHi" contenteditable="true" data-placeholder="नाम (हिंदी)" style="color:#1b5e20;"></div>
+                </div>
+                <div class="grid-2">
+                  <div class="field-row">
+                    <div class="field-label">DOB / जन्म तिथि</div>
+                    <div class="field-val" id="fDob" contenteditable="true" data-placeholder="DD/MM/YYYY"></div>
+                  </div>
+                  <div class="field-row">
+                    <div class="field-label">Gender / Category</div>
+                    <div class="field-val" id="fGenCat" contenteditable="true" data-placeholder="Male / Gen"></div>
+                  </div>
+                </div>
+                <div class="field-row">
+                  <div class="field-label">Mobile Number</div>
+                  <div class="field-val" id="fMobile" contenteditable="true" data-placeholder="10-digit Mobile"></div>
+                </div>
+              </div>
+              <div class="right-col">
+                <div id="qrcode"></div>
+                <div class="enroll-text">
+                  <strong>Enroll No:</strong><br>
+                  <span id="fEnroll" contenteditable="true" data-placeholder="Enrollment No"></span>
+                </div>
+              </div>
+            </div>
+            <div class="card-footer">
+              <span>U.P. GOVENMENT • AgriStack DPI</span>
             </div>
           </div>
-          <div class="field-row">
-            <div class="field-label">Mobile Number</div>
-            <div class="field-val" id="fMobile" contenteditable="true" data-placeholder="10-digit Mobile"></div>
+        </div>
+
+        <div class="card-wrapper">
+          <div class="card-label" id="back1Label">Back Side (Khet & Address Details)</div>
+          <div class="id-card" id="backCard">
+            <div class="card-header">
+              <div>
+                <span class="title">LAND OWNERSHIP & ADDRESS</span>
+                <span class="subtitle">भूमि स्वामित्व एवं पता विवरण</span>
+              </div>
+              <span class="badge" id="bDistrictBadge" contenteditable="true" data-placeholder="DISTRICT"></span>
+            </div>
+            <div class="back-body">
+              <div class="addr-box">
+                <strong>Address / पता: </strong><span id="bAddress" contenteditable="true" data-placeholder="Full Address"></span><br>
+                <strong>Village / ग्राम: </strong><span id="bVillage" contenteditable="true" data-placeholder="Village"></span> |
+                <strong>State: </strong><span id="bState" contenteditable="true" data-placeholder="UP"></span>
+              </div>
+              <div>
+                <div class="land-section-title">
+                  <span>KHET / GATA DETAILS</span>
+                  <span id="bVillageHeader"></span>
+                </div>
+                <div id="landContainer"></div>
+              </div>
+              <div class="summary-strip">
+                <span>Total Plots: <strong id="bTotalPlots">0</strong></span>
+                <span>Total Area: <strong id="bTotalArea" contenteditable="true" data-placeholder="0.00 Hectare"></strong></span>
+              </div>
+            </div>
+            <div class="card-footer">
+              <span>U.P. GOVENMENT • Revenue & AgriStack</span>
+              <span>ID: <span id="bFooterId"></span></span>
+            </div>
           </div>
         </div>
-        <div class="right-col">
-          <div id="qrcode"></div>
-          <div class="enroll-text">
-            <strong>Enroll No:</strong><br>
-            <span id="fEnroll" contenteditable="true" data-placeholder="Enrollment No"></span>
+
+        <div class="card-wrapper" id="extraBackWrapper">
+          <div class="card-label">Back Side — Part 2</div>
+          <div class="id-card" id="extraBackCard">
+            <div class="card-header">
+              <div><span class="title">ADDITIONAL LAND DETAILS (PART-2)</span></div>
+              <span class="badge" id="bDistrictBadge2"></span>
+            </div>
+            <div class="back-body" style="justify-content:flex-start;">
+              <div id="extraLandContainer"></div>
+            </div>
+            <div class="card-footer">
+              <span>U.P. GOVENMENT • Continued Annexure</span>
+              <span>ID: <span id="bFooterId2"></span></span>
+            </div>
           </div>
         </div>
       </div>
-      <div class="card-footer">
-        <span>Gupta CSC • AgriStack DPI</span>
-      </div>
-    </div>
-  </div>
 
-  <div class="card-wrapper">
-    <div class="card-label" id="back1Label">Back Side (Khet & Address Details)</div>
-    <div class="id-card" id="backCard">
-      <div class="card-header">
-        <div>
-          <span class="title">LAND OWNERSHIP & ADDRESS</span>
-          <span class="subtitle">भूमि स्वामित्व एवं पता विवरण</span>
-        </div>
-        <span class="badge" id="bDistrictBadge" contenteditable="true" data-placeholder="DISTRICT"></span>
+      <div class="pdf-preview-panel" id="pdfPreviewPanel">
+        <h3>Uploaded PDF Pages</h3>
+        <div class="pdf-pages-grid" id="pdfPagesGrid"></div>
       </div>
-      <div class="back-body">
-        <div class="addr-box">
-          <strong>Address / पता: </strong><span id="bAddress" contenteditable="true" data-placeholder="Full Address"></span><br>
-          <strong>Village / ग्राम: </strong><span id="bVillage" contenteditable="true" data-placeholder="Village"></span> |
-          <strong>State: </strong><span id="bState" contenteditable="true" data-placeholder="UP"></span>
+    </section>
+
+    <!-- PANEL 2: AADHAAR CARD AUTO CROP & JPG/PNG EXPORT -->
+    <section id="panel-aadhaar" class="service-panel">
+      <div class="controls">
+        <div class="brand-row">
+          <h1>🪪 Aadhaar Card Auto-Crop & Print (CR80 Size)</h1>
+          <span class="brand-tag">U.P. GOVENMENT • Exact Crop + PNG/JPG</span>
         </div>
-        <div>
-          <div class="land-section-title">
-            <span>KHET / GATA DETAILS</span>
-            <span id="bVillageHeader"></span>
+        <div class="toolbar">
+          <input type="text" id="aadhaarPdfPass" class="text-input" placeholder="PDF Password (e.g. ABCD1995)" style="width:205px;">
+          <label class="file-btn">
+            📄 Upload e-Aadhaar PDF / Image
+            <input type="file" id="aadhaarInput" accept="application/pdf,image/*">
+          </label>
+          <button class="btn btn-save" onclick="downloadAadhaarImages('png')">⬇️ Save PNG</button>
+          <button class="btn btn-save" onclick="downloadAadhaarImages('jpg')">⬇️ Save JPG</button>
+          <button class="btn btn-warn" onclick="resetAadhaarCrop()">↺ Reset Crop</button>
+          <button class="btn btn-clear" onclick="clearAadhaarData()">🗑️ Clear</button>
+          <button class="btn" onclick="window.print()">🖨️ Print Card</button>
+        </div>
+
+        <div class="sub-bar">
+          <span class="status-pill" id="aadhaarStatus">Ready • e-Aadhaar PDF ya Front+Back Image upload karein</span>
+          <span style="color:#64748b;">Uploaded image ke hisaab se exact same crop hota hai; sliders se fine-tune bhi kar sakte hain</span>
+        </div>
+        <div class="err-box" id="aadhaarErrBox"></div>
+
+        <div class="crop-controls">
+          <label>Top Position (%): <span id="valTop">0.0</span>
+            <input type="range" id="cropTop" min="0" max="85" step="0.2" value="0.0" oninput="updateAadhaarCrop()">
+          </label>
+          <label>Card Height (%): <span id="valHeight">100.0</span>
+            <input type="range" id="cropHeight" min="14" max="100" step="0.2" value="100.0" oninput="updateAadhaarCrop()">
+          </label>
+          <label>Front Left (%): <span id="valFrontLeft">0.0</span>
+            <input type="range" id="cropFrontLeft" min="0" max="45" step="0.2" value="0.0" oninput="updateAadhaarCrop()">
+          </label>
+          <label>Back Left (%): <span id="valBackLeft">50.0</span>
+            <input type="range" id="cropBackLeft" min="40" max="65" step="0.2" value="50.0" oninput="updateAadhaarCrop()">
+          </label>
+          <label>Card Width (%): <span id="valWidth">50.0</span>
+            <input type="range" id="cropWidth" min="25" max="50" step="0.2" value="50.0" oninput="updateAadhaarCrop()">
+          </label>
+        </div>
+      </div>
+
+      <div class="workspace">
+        <div class="card-wrapper">
+          <div class="card-label">Aadhaar Front Side (85.6mm × 54mm)</div>
+          <div class="aadhaar-card-box">
+            <canvas id="aadhaarFrontCanvas" width="1011" height="638"></canvas>
           </div>
-          <div id="landContainer"></div>
         </div>
-        <div class="summary-strip">
-          <span>Total Plots: <strong id="bTotalPlots">0</strong></span>
-          <span>Total Area: <strong id="bTotalArea" contenteditable="true" data-placeholder="0.00 Hectare"></strong></span>
+        <div class="card-wrapper">
+          <div class="card-label">Aadhaar Back Side (85.6mm × 54mm)</div>
+          <div class="aadhaar-card-box">
+            <canvas id="aadhaarBackCanvas" width="1011" height="638"></canvas>
+          </div>
         </div>
       </div>
-      <div class="card-footer">
-        <span>Gupta CSC • UP Revenue & AgriStack</span>
-        <span>ID: <span id="bFooterId"></span></span>
-      </div>
-    </div>
-  </div>
+    </section>
 
-  <div class="card-wrapper" id="extraBackWrapper">
-    <div class="card-label">Back Side — Part 2</div>
-    <div class="id-card" id="extraBackCard">
-      <div class="card-header">
-        <div><span class="title">ADDITIONAL LAND DETAILS (PART-2)</span></div>
-        <span class="badge" id="bDistrictBadge2"></span>
-      </div>
-      <div class="back-body" style="justify-content:flex-start;">
-        <div id="extraLandContainer"></div>
-      </div>
-      <div class="card-footer">
-        <span>Gupta CSC • Continued Annexure</span>
-        <span>ID: <span id="bFooterId2"></span></span>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="pdf-preview-panel" id="pdfPreviewPanel">
-  <h3>Uploaded PDF Pages</h3>
-  <div class="pdf-pages-grid" id="pdfPagesGrid"></div>
+  </main>
 </div>
 
 <canvas id="hiddenCanvas" style="display:none;"></canvas>
 
 <script>
+  function switchService(panelId, btnEl) {
+    document.querySelectorAll('.service-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.service-box').forEach(b => b.classList.remove('active'));
+    const panel = document.getElementById(panelId);
+    if (panel) panel.classList.add('active');
+    if (btnEl) btnEl.classList.add('active');
+  }
+
   const errBox = document.getElementById('errBox');
   const ocrDebug = document.getElementById('ocrDebug');
 
@@ -776,6 +1029,157 @@
     } catch (err) {
       showError('Error: ' + err.message);
       document.getElementById('statusPill').innerText = 'Error during PDF/OCR processing';
+    } finally {
+      e.target.value = '';
+    }
+  });
+
+  // ==========================================
+  // AADHAAR EXACT CROP & PNG/JPG EXPORT
+  // ==========================================
+  let aadhaarSourceCanvas = null;
+
+  function showAadhaarError(msg) {
+    const box = document.getElementById('aadhaarErrBox');
+    box.style.display = 'block';
+    box.textContent = msg;
+  }
+  function clearAadhaarError() {
+    const box = document.getElementById('aadhaarErrBox');
+    box.style.display = 'none';
+    box.textContent = '';
+  }
+
+  function setCropSliders(top, height, frontLeft, backLeft, width) {
+    document.getElementById('cropTop').value = top;
+    document.getElementById('cropHeight').value = height;
+    document.getElementById('cropFrontLeft').value = frontLeft;
+    document.getElementById('cropBackLeft').value = backLeft;
+    document.getElementById('cropWidth').value = width;
+    updateAadhaarCrop();
+  }
+
+  function resetAadhaarCrop() {
+    setCropSliders(0.0, 100.0, 0.0, 50.0, 50.0);
+  }
+
+  function clearAadhaarData() {
+    clearAadhaarError();
+    aadhaarSourceCanvas = null;
+    ['aadhaarFrontCanvas', 'aadhaarBackCanvas'].forEach(id => {
+      const c = document.getElementById(id);
+      c.getContext('2d').clearRect(0, 0, c.width, c.height);
+    });
+    document.getElementById('aadhaarStatus').innerText = 'Cleared • Upload e-Aadhaar PDF / Image';
+  }
+
+  function drawProportionalCard(srcCanvas, sx, sy, sWidth, sHeight, targetCanvas) {
+    const ctx = targetCanvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, targetCanvas.width, targetCanvas.height);
+
+    const scale = Math.min(targetCanvas.width / sWidth, targetCanvas.height / sHeight);
+    const dw = sWidth * scale;
+    const dh = sHeight * scale;
+    const dx = (targetCanvas.width - dw) / 2;
+    const dy = (targetCanvas.height - dh) / 2;
+
+    ctx.drawImage(srcCanvas, sx, sy, sWidth, sHeight, dx, dy, dw, dh);
+  }
+
+  function updateAadhaarCrop() {
+    const topPct = parseFloat(document.getElementById('cropTop').value);
+    const heightPct = parseFloat(document.getElementById('cropHeight').value);
+    const frontLeftPct = parseFloat(document.getElementById('cropFrontLeft').value);
+    const backLeftPct = parseFloat(document.getElementById('cropBackLeft').value);
+    const widthPct = parseFloat(document.getElementById('cropWidth').value);
+
+    document.getElementById('valTop').innerText = topPct.toFixed(1);
+    document.getElementById('valHeight').innerText = heightPct.toFixed(1);
+    document.getElementById('valFrontLeft').innerText = frontLeftPct.toFixed(1);
+    document.getElementById('valBackLeft').innerText = backLeftPct.toFixed(1);
+    document.getElementById('valWidth').innerText = widthPct.toFixed(1);
+
+    if (!aadhaarSourceCanvas) return;
+    const sw = aadhaarSourceCanvas.width;
+    const sh = aadhaarSourceCanvas.height;
+
+    const sy = (topPct / 100) * sh;
+    const sHeight = Math.max(10, (heightPct / 100) * sh);
+    const sWidth = Math.max(10, (widthPct / 100) * sw);
+
+    drawProportionalCard(
+      aadhaarSourceCanvas,
+      (frontLeftPct / 100) * sw,
+      sy,
+      sWidth,
+      sHeight,
+      document.getElementById('aadhaarFrontCanvas')
+    );
+
+    drawProportionalCard(
+      aadhaarSourceCanvas,
+      (backLeftPct / 100) * sw,
+      sy,
+      sWidth,
+      sHeight,
+      document.getElementById('aadhaarBackCanvas')
+    );
+  }
+
+  function downloadAadhaarImages(format) {
+    const isJpg = format === 'jpg';
+    const mime = isJpg ? 'image/jpeg' : 'image/png';
+    const ext = isJpg ? 'jpg' : 'png';
+
+    ['aadhaarFrontCanvas', 'aadhaarBackCanvas'].forEach((id, idx) => {
+      const canvas = document.getElementById(id);
+      const side = idx === 0 ? 'front' : 'back';
+      const link = document.createElement('a');
+      link.download = `aadhaar-${side}-85.6x54mm.${ext}`;
+      link.href = canvas.toDataURL(mime, 0.96);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    });
+  }
+
+  document.getElementById('aadhaarInput').addEventListener('change', async function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    clearAadhaarError();
+
+    try {
+      document.getElementById('aadhaarStatus').innerText = 'High-DPI Rendering & Cropping...';
+      if (file.type === 'application/pdf') {
+        const arrayBuffer = await file.arrayBuffer();
+        const password = document.getElementById('aadhaarPdfPass').value.trim();
+        const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer, password: password || undefined });
+        const pdf = await loadingTask.promise;
+        const page = await pdf.getPage(1);
+        aadhaarSourceCanvas = await renderPageToCanvas(page, 5.5);
+        setCropSliders(69.8, 20.6, 6.8, 51.6, 41.6);
+      } else {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+        const c = document.createElement('canvas');
+        c.width = img.naturalWidth;
+        c.height = img.naturalHeight;
+        c.getContext('2d').drawImage(img, 0, 0);
+        aadhaarSourceCanvas = c;
+        URL.revokeObjectURL(url);
+        setCropSliders(0.0, 100.0, 0.0, 50.0, 50.0);
+      }
+
+      document.getElementById('aadhaarStatus').innerText = 'Ready • Same-to-same crop taiyar hai; PNG/JPG save ya Print karein';
+    } catch (err) {
+      if (err && err.name === 'PasswordException') {
+        showAadhaarError('PDF password-protected hai — upar box mein password (Name ke 4 capital letters + Year of Birth) daal kar dobara select karein.');
+      } else {
+        showAadhaarError('Error: ' + err.message);
+      }
+      document.getElementById('aadhaarStatus').innerText = 'Error loading Aadhaar file';
     } finally {
       e.target.value = '';
     }
